@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>امتحان تاريخ الحوسبة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#f5f7fa;padding:20px}
+.container{max-width:900px;margin:auto;background:#fff;padding:25px;border-radius:10px}
+h1{text-align:center;color:#2c3e50}
+.question{background:#f9f9f9;padding:15px;border-radius:8px;margin-bottom:15px}
+button{width:100%;padding:15px;font-size:18px;background:#3498db;color:#fff;border:none;border-radius:8px;cursor:pointer}
+button:hover{background:#2980b9}
+.result{margin-top:30px}
+label{display:block;margin:6px 0}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>امتحان تاريخ الحوسبة</h1>
+
+<label>الاسم الثلاثي (إجباري):</label>
+<input id="fullName" type="text" style="width:100%;padding:10px;margin-bottom:20px">
+
+<div id="questions"></div>
+
+<button onclick="submitExam()">إرسال الامتحان</button>
+<div class="result" id="result"></div>
+</div>
+
+<script>
+// ===== إعدادات التليجرام =====
+const BOT_TOKEN = "7903542020:AAG-Kv90O7Un3E_G8VdYsyYG19SW9B2_ttY";
+const CHAT_ID = "-5092894595";
+
+// ===== الأسئلة =====
+const questions = [
+{q:"أول آلة حاسبة بدائية كانت:", a:["صفوف من الكرات","تروس معدنية","شرائح إلكترونية"], c:0},
+{q:"كلمة كمبيوتر كانت تطلق على:", a:["آلة","شخص يحسب","لغة"], c:1},
+{q:"مخترع Step Reckoner هو:", a:["باباج","لايبنتز","هوليريث"], c:1},
+{q:"تشارلز باباج يُلقب بـ:", a:["مخترع الكهرباء","والد الكمبيوتر","مؤسس IBM"], c:1},
+{q:"Difference Engine صُمم من أجل:", a:["الملاحة","الألعاب","الإنترنت"], c:0},
+{q:"الميزة في Analytical Engine:", a:["شاشة","ذاكرة وطباعة","بطارية"], c:1},
+{q:"أداة تحديد خطوط الطول والعرض:", a:["مسطرة","أسطرلاب","بطاقات"], c:1},
+{q:"IBM بدأت من آلات:", a:["التعداد","الهواتف","الكهرباء"], c:0},
+{q:"تعداد أمريكا بهوليريث استغرق:", a:["7 سنوات","سنتين","10 سنوات"], c:1},
+{q:"آلة هوليريث تعمل بـ:", a:["بخار","بطاقات مثقبة","طاقة شمسية"], c:1},
+{q:"أول كمبيوتر كان يزن 15 طن", a:["صح","خطأ"], c:1},
+{q:"كمبيوتر معناها الحساب", a:["صح","خطأ"], c:0},
+{q:"باباج أنهى المحرك التحليلي", a:["صح","خطأ"], c:1},
+{q:"كانت الحسابات تُسجل في جداول", a:["صح","خطأ"], c:0},
+{q:"Step Reckoner تستخدم تروس 0-9", a:["صح","خطأ"], c:0}
+];
+
+// ===== توليد الأسئلة =====
+const qDiv = document.getElementById("questions");
+questions.forEach((q,i)=>{
+let html = `<div class="question"><p>${i+1}) ${q.q}</p>`;
+q.a.forEach((opt,j)=>{
+html+=`<label><input type="radio" name="q${i}" value="${j}"> ${opt}</label>`;
+});
+html+=`</div>`;
+qDiv.innerHTML+=html;
+});
+
+// ===== التصحيح + الإرسال =====
+function submitExam(){
+const name = document.getElementById("fullName").value.trim();
+if(name.split(" ").length < 3){
+alert("لازم الاسم يكون ثلاثي");
+return;
+}
+
+let score = 0;
+let detailsMsg = "";
+
+questions.forEach((q,i)=>{
+const sel = document.querySelector(`input[name="q${i}"]:checked`);
+if(!sel){
+detailsMsg += `❌ سؤال ${i+1}\n- لم يتم اختيار إجابة\n- الإجابة الصحيحة: ${q.a[q.c]}\n\n`;
+return;
+}
+if(parseInt(sel.value) === q.c){
+score++;
+}else{
+detailsMsg += `❌ سؤال ${i+1}\n- إجابة الطالب: ${q.a[sel.value]}\n- الإجابة الصحيحة: ${q.a[q.c]}\n\n`;
+}
+});
+
+const percent = Math.round((score/questions.length)*100);
+
+// عرض النتيجة للطالب
+document.getElementById("result").innerHTML = `
+<h3>النتيجة</h3>
+<p>الاسم: ${name}</p>
+<p>الدرجة: ${score}/${questions.length}</p>
+<p>النسبة: ${percent}%</p>
+`;
+
+// ===== رسالة التليجرام =====
+let telegramMsg =
+`📝 امتحان تاريخ الحوسبة
+👤 اسم الطالب: ${name}
+📊 الدرجة: ${score}/${questions.length}
+📈 النسبة: ${percent}%
+
+📌 تفاصيل الأخطاء:
+${detailsMsg || "🎉 الطالب مجاوب كل الأسئلة صح"}
+`;
+
+fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+chat_id:CHAT_ID,
+text:telegramMsg
+})
+});
+}
+</script>
+
+</body>
+</html>
